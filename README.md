@@ -68,6 +68,10 @@ All 10 exchanges are queried through typed TypeScript SDKs with zero hardcoded A
 
 This tool only reads public market data and does not require API keys. If you extend it to benchmark authenticated endpoints, always configure strict IP whitelists on your exchange API keys and grant only the minimum read permissions required.
 
+## Docs
+
+SDK documentation is available at [docs.siebly.com](https://docs.siebly.com/) and [siebly.io](https://siebly.io).
+
 ## Licence
 
 MIT
