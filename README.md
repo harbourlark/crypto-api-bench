@@ -4,6 +4,27 @@ Zero-config TypeScript CLI and library to measure public REST API latency (p50, 
 
 Useful when comparing cloud regions (AWS, GCP, Hetzner, Vultr), checking geo-restrictions before deploying a service, or spotting degraded exchange endpoints. No API keys are needed because every probe calls a public orderbook endpoint.
 
+## Install from npm
+
+Run it straight away with `npx`:
+
+```bash
+npx crypto-api-bench --help
+```
+
+Or install it globally to get the `crypto-api-bench` command:
+
+```bash
+npm install -g crypto-api-bench
+crypto-api-bench --help
+```
+
+Use it as a library in your own project:
+
+```bash
+npm install crypto-api-bench
+```
+
 ## Quick start
 
 ```bash
