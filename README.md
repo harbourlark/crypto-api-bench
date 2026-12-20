@@ -54,13 +54,13 @@ All 10 exchanges are queried through typed TypeScript SDKs with zero hardcoded A
 | Exchange | Package | Repository |
 | --- | --- | --- |
 | Hyperliquid | `@siebly/hyperliquid-api` | https://github.com/sieblyio/hyperliquid-api |
-| Binance | `binance` | https://github.com/tiagosiebler/binance |
-| Bybit | `bybit-api` | https://github.com/tiagosiebler/bybit-api |
-| OKX | `okx-api` | https://github.com/tiagosiebler/okx-api |
-| Bitget | `bitget-api` | https://github.com/tiagosiebler/bitget-api |
-| KuCoin | `kucoin-api` | https://github.com/tiagosiebler/kucoin-api |
+| Binance | `binance` | https://github.com/sieblyio/binance |
+| Bybit | `bybit-api` | https://github.com/sieblyio/bybit-api |
+| OKX | `okx-api` | https://github.com/sieblyio/okx-api |
+| Bitget | `bitget-api` | https://github.com/sieblyio/bitget-api |
+| KuCoin | `kucoin-api` | https://github.com/sieblyio/kucoin-api |
 | Gate.io | `gateio-api` | https://github.com/sieblyio/gateio-api |
-| Coinbase | `coinbase-api` | https://github.com/tiagosiebler/coinbase-api |
+| Coinbase | `coinbase-api` | https://github.com/sieblyio/coinbase-api |
 | Kraken | `@siebly/kraken-api` | https://github.com/sieblyio/kraken-api |
 | HTX | `@siebly/htx-api` | https://github.com/sieblyio/htx-api |
 
