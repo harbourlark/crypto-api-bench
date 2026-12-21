@@ -46,6 +46,7 @@ export interface BenchmarkOptions {
   warmup?: boolean;
   delayMs?: number;
   timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface BenchmarkReport {

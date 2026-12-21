@@ -1,23 +1,19 @@
 import { performance } from 'node:perf_hooks';
-import { RestClient as HyperliquidClient } from '@siebly/hyperliquid-api';
-import { MainClient as BinanceClient } from 'binance';
-import { RestClientV5 as BybitClient } from 'bybit-api';
-import { RestClient as OkxClient } from 'okx-api';
-import { RestClientV2 as BitgetClient } from 'bitget-api';
-import { SpotClient as KucoinSpotClient } from 'kucoin-api';
-import { RestClient as GateClient } from 'gateio-api';
-import { CBAdvancedTradeClient as CoinbaseClient } from 'coinbase-api';
-import { SpotClient as KrakenSpotClient } from '@siebly/kraken-api';
-import { SpotClient as HtxSpotClient } from '@siebly/htx-api';
 
+import { getExchangeClient } from './clients.js';
 import {
-  ALL_EXCHANGES,
   type BenchmarkOptions,
   type BenchmarkReport,
   type ExchangeBenchmarkResult,
   type ExchangeId,
   type ProbeSample,
 } from './types.js';
+import {
+  validateAsset,
+  validateExchange,
+  validateExchanges,
+  validateIntRange,
+} from './validation.js';
 
 interface ExchangeProbe {
   symbol: string;
@@ -32,26 +28,23 @@ function midFromTop(bid: number, ask: number): number {
 }
 
 function createProbe(exchange: ExchangeId, base: string, quote: string): ExchangeProbe {
-  const b = base.toUpperCase();
-  const q = quote.toUpperCase();
-
   switch (exchange) {
     case 'hyperliquid': {
-      const client = new HyperliquidClient();
+      const client = getExchangeClient('hyperliquid');
       return {
-        symbol: `${b}-PERP`,
+        symbol: `${base}-PERP`,
         call: async () => {
-          const book = await client.getOrderBook({ coin: b });
+          const book = await client.getOrderBook({ coin: base });
           if (!book?.levels?.[0]?.[0] || !book?.levels?.[1]?.[0]) {
-            throw new Error(`Empty orderbook for ${b}`);
+            throw new Error(`Empty orderbook for ${base}`);
           }
           return midFromTop(Number(book.levels[0][0].px), Number(book.levels[1][0].px));
         },
       };
     }
     case 'binance': {
-      const client = new BinanceClient();
-      const symbol = `${b}${q}`;
+      const client = getExchangeClient('binance');
+      const symbol = `${base}${quote}`;
       return {
         symbol,
         call: async () => {
@@ -61,8 +54,8 @@ function createProbe(exchange: ExchangeId, base: string, quote: string): Exchang
       };
     }
     case 'bybit': {
-      const client = new BybitClient();
-      const symbol = `${b}${q}`;
+      const client = getExchangeClient('bybit');
+      const symbol = `${base}${quote}`;
       return {
         symbol,
         call: async () => {
@@ -72,8 +65,8 @@ function createProbe(exchange: ExchangeId, base: string, quote: string): Exchang
       };
     }
     case 'okx': {
-      const client = new OkxClient();
-      const instId = `${b}-${q}`;
+      const client = getExchangeClient('okx');
+      const instId = `${base}-${quote}`;
       return {
         symbol: instId,
         call: async () => {
@@ -85,8 +78,8 @@ function createProbe(exchange: ExchangeId, base: string, quote: string): Exchang
       };
     }
     case 'bitget': {
-      const client = new BitgetClient();
-      const symbol = `${b}${q}`;
+      const client = getExchangeClient('bitget');
+      const symbol = `${base}${quote}`;
       return {
         symbol,
         call: async () => {
@@ -96,8 +89,8 @@ function createProbe(exchange: ExchangeId, base: string, quote: string): Exchang
       };
     }
     case 'kucoin': {
-      const client = new KucoinSpotClient();
-      const symbol = `${b}-${q}`;
+      const client = getExchangeClient('kucoin');
+      const symbol = `${base}-${quote}`;
       return {
         symbol,
         call: async () => {
@@ -107,8 +100,8 @@ function createProbe(exchange: ExchangeId, base: string, quote: string): Exchang
       };
     }
     case 'gateio': {
-      const client = new GateClient();
-      const pair = `${b}_${q}`;
+      const client = getExchangeClient('gateio');
+      const pair = `${base}_${quote}`;
       return {
         symbol: pair,
         call: async () => {
@@ -118,9 +111,9 @@ function createProbe(exchange: ExchangeId, base: string, quote: string): Exchang
       };
     }
     case 'coinbase': {
-      const client = new CoinbaseClient();
-      const cbQuote = q === 'USDT' ? 'USD' : q;
-      const productId = `${b}-${cbQuote}`;
+      const client = getExchangeClient('coinbase');
+      const cbQuote = quote === 'USDT' ? 'USD' : quote;
+      const productId = `${base}-${cbQuote}`;
       return {
         symbol: productId,
         call: async () => {
@@ -130,9 +123,9 @@ function createProbe(exchange: ExchangeId, base: string, quote: string): Exchang
       };
     }
     case 'kraken': {
-      const client = new KrakenSpotClient();
-      const krakenQuote = q === 'USDT' ? 'USD' : q;
-      const pair = `${b}${krakenQuote}`;
+      const client = getExchangeClient('kraken');
+      const krakenQuote = quote === 'USDT' ? 'USD' : quote;
+      const pair = `${base}${krakenQuote}`;
       return {
         symbol: pair,
         call: async () => {
@@ -145,8 +138,8 @@ function createProbe(exchange: ExchangeId, base: string, quote: string): Exchang
       };
     }
     case 'htx': {
-      const client = new HtxSpotClient();
-      const symbol = `${b}${q}`.toLowerCase();
+      const client = getExchangeClient('htx');
+      const symbol = `${base}${quote}`.toLowerCase();
       return {
         symbol: symbol.toUpperCase(),
         call: async () => {
@@ -158,17 +151,41 @@ function createProbe(exchange: ExchangeId, base: string, quote: string): Exchang
   }
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new Error('Aborted'));
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new Error('Aborted'));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 }
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, signal?: AbortSignal): Promise<T> {
+  if (signal?.aborted) {
+    return Promise.reject(new Error('Aborted'));
+  }
   let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<never>((_, reject) => {
+  let onAbort: (() => void) | undefined;
+  const guard = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`Timed out after ${timeoutMs}ms`)), timeoutMs);
+    if (signal) {
+      onAbort = () => reject(new Error('Aborted'));
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
   });
-  return Promise.race([promise, timeout]).finally(() => {
+  return Promise.race([promise, guard]).finally(() => {
     if (timer) clearTimeout(timer);
+    if (signal && onAbort) signal.removeEventListener('abort', onAbort);
   });
 }
 
@@ -201,37 +218,45 @@ export async function benchmarkExchange(
   exchange: ExchangeId,
   options: Omit<BenchmarkOptions, 'exchanges'> = {},
 ): Promise<ExchangeBenchmarkResult> {
-  const base = (options.base ?? 'BTC').toUpperCase();
-  const quote = (options.quote ?? 'USDT').toUpperCase();
-  const rounds = Math.max(1, options.rounds ?? 3);
+  const validExchange = validateExchange(exchange);
+  const base = validateAsset(options.base, 'BTC', 'base');
+  const quote = validateAsset(options.quote, 'USDT', 'quote');
+  const rounds = validateIntRange(options.rounds, 3, 1, 50, 'rounds');
   const warmup = options.warmup ?? false;
-  const delayMs = Math.max(0, options.delayMs ?? 200);
-  const timeoutMs = Math.max(1000, options.timeoutMs ?? 8000);
+  const delayMs = validateIntRange(options.delayMs, 200, 0, 60_000, 'delayMs');
+  const timeoutMs = validateIntRange(options.timeoutMs, 8000, 500, 60_000, 'timeoutMs');
+  const signal = options.signal;
 
-  const probe = createProbe(exchange, base, quote);
+  const probe = createProbe(validExchange, base, quote);
 
   if (warmup) {
     try {
-      await withTimeout(probe.call(), timeoutMs);
+      await withTimeout(probe.call(), timeoutMs, signal);
     } catch {
       // Warmup failures are ignored; measured rounds capture reachability.
     }
-    if (delayMs > 0) await sleep(delayMs);
+    if (delayMs > 0 && !signal?.aborted) {
+      await sleep(delayMs, signal).catch(() => undefined);
+    }
   }
 
   const samples: ProbeSample[] = [];
   for (let round = 1; round <= rounds; round++) {
+    if (signal?.aborted) {
+      samples.push({ round, ok: false, latencyMs: 0, error: 'Aborted' });
+      continue;
+    }
     const start = performance.now();
     try {
-      const midPrice = await withTimeout(probe.call(), timeoutMs);
+      const midPrice = await withTimeout(probe.call(), timeoutMs, signal);
       const latencyMs = roundMs(performance.now() - start);
       samples.push({ round, ok: true, latencyMs, midPrice });
     } catch (err) {
       const latencyMs = roundMs(performance.now() - start);
       samples.push({ round, ok: false, latencyMs, error: formatError(err) });
     }
-    if (round < rounds && delayMs > 0) {
-      await sleep(delayMs);
+    if (round < rounds && delayMs > 0 && !signal?.aborted) {
+      await sleep(delayMs, signal).catch(() => undefined);
     }
   }
 
@@ -241,7 +266,7 @@ export async function benchmarkExchange(
   const lastErr = [...samples].reverse().find((s) => !s.ok)?.error;
 
   return {
-    exchange,
+    exchange: validExchange,
     symbol: probe.symbol,
     rounds,
     succeeded: okSamples.length,
@@ -263,12 +288,13 @@ export async function benchmarkExchange(
 
 export async function benchmarkExchanges(options: BenchmarkOptions = {}): Promise<BenchmarkReport> {
   const startedAt = new Date().toISOString();
-  const base = (options.base ?? 'BTC').toUpperCase();
-  const quote = (options.quote ?? 'USDT').toUpperCase();
-  const rounds = Math.max(1, options.rounds ?? 3);
+  const base = validateAsset(options.base, 'BTC', 'base');
+  const quote = validateAsset(options.quote, 'USDT', 'quote');
+  const rounds = validateIntRange(options.rounds, 3, 1, 50, 'rounds');
   const warmup = options.warmup ?? false;
-  const exchanges =
-    options.exchanges && options.exchanges.length > 0 ? options.exchanges : [...ALL_EXCHANGES];
+  const delayMs = validateIntRange(options.delayMs, 200, 0, 60_000, 'delayMs');
+  const timeoutMs = validateIntRange(options.timeoutMs, 8000, 500, 60_000, 'timeoutMs');
+  const exchanges = validateExchanges(options.exchanges);
 
   const results = await Promise.all(
     exchanges.map((ex) =>
@@ -277,8 +303,9 @@ export async function benchmarkExchanges(options: BenchmarkOptions = {}): Promis
         quote,
         rounds,
         warmup,
-        delayMs: options.delayMs,
-        timeoutMs: options.timeoutMs,
+        delayMs,
+        timeoutMs,
+        signal: options.signal,
       }),
     ),
   );

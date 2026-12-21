@@ -1,9 +1,13 @@
 {
   "name": "crypto-api-bench",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-config TypeScript CLI and library to benchmark public REST API latency (p50, p95, min, max) and regional reachability across Hyperliquid and 9 major crypto exchanges.",
+  "author": "harbourlark",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "bin": {
     "crypto-api-bench": "./dist/cli.js"
   },
@@ -16,17 +20,24 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "start": "tsx src/cli.ts"
+    "smoke": "npm run build && node dist/smoke.js",
+    "start": "tsx src/cli.ts",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "keywords": [
     "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "crypto-exchange-api",
     "crypto",
     "latency",
     "benchmark",
     "exchange-api",
     "typescript",
+    "typescript-sdk",
     "cli",
     "binance",
+    "binance-api",
     "bybit",
     "okx",
     "bitget",
@@ -34,7 +45,8 @@
     "gateio",
     "coinbase",
     "kraken",
-    "htx"
+    "htx",
+    "siebly"
   ],
   "dependencies": {
     "@siebly/hyperliquid-api": "^1.0.5",
@@ -54,7 +66,12 @@
     "typescript": "^5.7.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/smoke.js",
+    "!dist/smoke.d.ts",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md"
   ],
   "repository": {
     "type": "git",
