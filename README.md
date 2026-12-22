@@ -116,15 +116,15 @@ All 10 active Siebly exchange SDKs are supported with zero hardcoded API URLs:
 | Exchange | Package | Repository | Docs |
 | --- | --- | --- | --- |
 | Hyperliquid | `@siebly/hyperliquid-api` | https://github.com/sieblyio/hyperliquid-api | https://docs.siebly.com/hyperliquid/ |
-| Binance | `binance` | https://github.com/tiagosiebler/binance | https://docs.siebly.com/ |
-| Bybit | `bybit-api` | https://github.com/tiagosiebler/bybit-api | https://docs.siebly.com/ |
-| OKX | `okx-api` | https://github.com/tiagosiebler/okx-api | https://docs.siebly.com/ |
-| Bitget | `bitget-api` | https://github.com/tiagosiebler/bitget-api | https://docs.siebly.com/ |
-| KuCoin | `kucoin-api` | https://github.com/tiagosiebler/kucoin-api | https://docs.siebly.com/ |
-| Gate.io | `gateio-api` | https://github.com/tiagosiebler/gateio-api | https://docs.siebly.com/ |
-| Coinbase | `coinbase-api` | https://github.com/tiagosiebler/coinbase-api | https://docs.siebly.com/ |
-| Kraken | `@siebly/kraken-api` | https://github.com/sieblyio/kraken-api | https://docs.siebly.com/ |
-| HTX | `@siebly/htx-api` | https://github.com/sieblyio/htx-api | https://docs.siebly.com/ |
+| Binance | `binance` | https://github.com/sieblyio/binance | https://docs.siebly.com/binance/ |
+| Bybit | `bybit-api` | https://github.com/sieblyio/bybit-api | https://docs.siebly.com/bybit/ |
+| OKX | `okx-api` | https://github.com/sieblyio/okx-api | https://docs.siebly.com/okx/ |
+| Bitget | `bitget-api` | https://github.com/sieblyio/bitget-api | https://docs.siebly.com/bitget/ |
+| KuCoin | `kucoin-api` | https://github.com/sieblyio/kucoin-api | https://docs.siebly.com/kucoin/ |
+| Gate.io | `gateio-api` | https://github.com/sieblyio/gateio-api | https://docs.siebly.com/gateio/ |
+| Coinbase | `coinbase-api` | https://github.com/sieblyio/coinbase-api | https://docs.siebly.com/coinbase/ |
+| Kraken | `@siebly/kraken-api` | https://github.com/sieblyio/kraken-api | https://docs.siebly.com/kraken/ |
+| HTX | `@siebly/htx-api` | https://github.com/sieblyio/htx-api | https://docs.siebly.com/htx/ |
 
 ## Verification
 
