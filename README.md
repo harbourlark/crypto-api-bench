@@ -1,5 +1,7 @@
 # crypto-api-bench
 
+[![npm version](https://img.shields.io/npm/v/crypto-api-bench.svg)](https://www.npmjs.com/package/crypto-api-bench)
+
 Zero-config TypeScript CLI and library to measure public REST API latency (p50, p95, p99, jitter, tail ratio), regional reachability, and latency SLO compliance across Hyperliquid and 9 major crypto exchanges from your machine or VPS.
 
 Useful when comparing cloud regions (AWS, GCP, Hetzner, Vultr), detecting geo-blocks before deploying a service, checking cross-exchange mid-price spread, or running latency budget checks in CI. No API keys are needed because every probe calls a public order book endpoint through the typed [Siebly](https://siebly.io) ([siebly.com](https://siebly.com)) TypeScript SDKs.
