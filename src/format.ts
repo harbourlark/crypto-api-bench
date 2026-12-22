@@ -1,7 +1,14 @@
+import type { BenchmarkComparison, BenchmarkSummary } from './analytics.js';
 import type { BenchmarkReport, ExchangeBenchmarkResult } from './types.js';
 
 function fmtMs(v: number | null): string {
   return v === null ? '-' : `${v.toFixed(1)} ms`;
+}
+
+function fmtDeltaMs(v: number | null): string {
+  if (v === null) return '-';
+  const sign = v > 0 ? '+' : '';
+  return `${sign}${v.toFixed(1)} ms`;
 }
 
 function fmtPrice(v: number | null): string {
@@ -60,7 +67,8 @@ export function formatMarkdown(report: BenchmarkReport): string {
 }
 
 export function formatCsv(report: BenchmarkReport): string {
-  const header = 'exchange,symbol,rounds,succeeded,failed,success_rate_pct,min_ms,p50_ms,p95_ms,max_ms,avg_ms,last_mid_price,last_error';
+  const header =
+    'exchange,symbol,rounds,succeeded,failed,success_rate_pct,min_ms,p50_ms,p95_ms,max_ms,avg_ms,last_mid_price,last_error';
   const rows = report.results.map((r) =>
     [
       r.exchange,
@@ -79,4 +87,52 @@ export function formatCsv(report: BenchmarkReport): string {
     ].join(','),
   );
   return [header, ...rows].join('\n');
+}
+
+export function formatSummary(summary: BenchmarkSummary): string {
+  const fastest = summary.fastestExchange
+    ? `${summary.fastestExchange.exchange} (${fmtMs(summary.fastestExchange.p50Ms)} p50)`
+    : '-';
+  const slowest = summary.slowestReachableExchange
+    ? `${summary.slowestReachableExchange.exchange} (${fmtMs(summary.slowestReachableExchange.p50Ms)} p50)`
+    : '-';
+  const spread =
+    summary.midPriceSpreadBps !== null
+      ? `${summary.midPriceSpreadBps.toFixed(2)} bps (${summary.midPriceSpreadPct?.toFixed(4) ?? '0'}%)`
+      : '-';
+
+  return [
+    `Region Summary (${summary.base}/${summary.quote}):`,
+    `  Reachable:  ${summary.reachableExchanges}/${summary.totalExchanges} (healthy=${summary.healthyExchanges}, degraded=${summary.degradedExchanges}, geo-blocked=${summary.geoBlockedExchanges}, timeout=${summary.timeoutExchanges}, unreachable=${summary.unreachableExchanges})`,
+    `  Fastest:    ${fastest}`,
+    `  Slowest:    ${slowest}`,
+    `  Median p50: ${fmtMs(summary.medianP50Ms)}`,
+    `  Mid spread: ${spread}`,
+  ].join('\n');
+}
+
+export function formatComparison(comparison: BenchmarkComparison): string {
+  const headers = ['Exchange', 'Base p50', 'Cand p50', 'Delta p50', 'Delta p95', 'Faster'];
+  const rows = comparison.rows.map((r) => [
+    r.exchange,
+    fmtMs(r.baselineP50Ms),
+    fmtMs(r.candidateP50Ms),
+    fmtDeltaMs(r.p50DeltaMs),
+    fmtDeltaMs(r.p95DeltaMs),
+    r.faster,
+  ]);
+
+  const widths = headers.map((h, i) =>
+    Math.max(h.length, ...rows.map((row) => row[i].length)),
+  );
+  const line = (cols: string[]) => cols.map((c, i) => c.padEnd(widths[i])).join('  ');
+  const sep = widths.map((w) => '-'.repeat(w)).join('  ');
+
+  return [
+    `Benchmark Comparison (${comparison.base}/${comparison.quote}): candidate wins=${comparison.candidateWins}, baseline wins=${comparison.baselineWins}, ties=${comparison.ties}`,
+    '',
+    line(headers),
+    sep,
+    ...rows.map(line),
+  ].join('\n');
 }

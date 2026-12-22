@@ -1,6 +1,28 @@
+export {
+  classifyReachability,
+  compareBenchmarkReports,
+  computeLatencyDistribution,
+  evaluateLatencySlo,
+  summariseBenchmarkReport,
+  type BenchmarkComparison,
+  type BenchmarkSummary,
+  type ExchangeAnalyticsSummary,
+  type ExchangeComparisonRow,
+  type LatencyDistribution,
+  type LatencySloReport,
+  type LatencySloThresholds,
+  type LatencySloViolation,
+  type ReachabilityStatus,
+} from './analytics.js';
 export { benchmarkExchange, benchmarkExchanges } from './bench.js';
 export { clearClientCache, getExchangeClient, type ExchangeClientMap } from './clients.js';
-export { formatCsv, formatMarkdown, formatTable } from './format.js';
+export {
+  formatComparison,
+  formatCsv,
+  formatMarkdown,
+  formatSummary,
+  formatTable,
+} from './format.js';
 export {
   ALL_EXCHANGES,
   type BenchmarkOptions,

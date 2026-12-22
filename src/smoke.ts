@@ -7,10 +7,15 @@ import {
   ValidationError,
   benchmarkExchanges,
   clearClientCache,
+  compareBenchmarkReports,
+  evaluateLatencySlo,
+  formatComparison,
   formatCsv,
   formatMarkdown,
+  formatSummary,
   formatTable,
   getExchangeClient,
+  summariseBenchmarkReport,
 } from './index.js';
 
 async function main(): Promise<void> {
@@ -47,18 +52,40 @@ async function main(): Promise<void> {
     base: 'BTC',
     quote: 'USDT',
     exchanges: ['hyperliquid', 'okx', 'kraken', 'hyperliquid'],
-    rounds: 1,
+    rounds: 2,
     delayMs: 0,
     timeoutMs: 8000,
   });
 
   assert.equal(report.results.length, 3, 'Duplicate exchanges should be deduplicated');
   const hl = report.results.find((r) => r.exchange === 'hyperliquid');
-  assert.ok(hl && hl.succeeded === 1 && hl.p50Ms !== null && hl.lastMidPrice !== null && hl.lastMidPrice > 0, 'Hyperliquid live probe must succeed');
-  const okCount = report.results.filter((r) => r.succeeded === 1).length;
+  assert.ok(
+    hl && hl.succeeded === 2 && hl.p50Ms !== null && hl.lastMidPrice !== null && hl.lastMidPrice > 0,
+    'Hyperliquid live probe must succeed',
+  );
+  const okCount = report.results.filter((r) => r.succeeded > 0).length;
   assert.ok(okCount >= 2, `Expected at least 2/3 live mainnet probes to succeed, got ${okCount}`);
 
-  // 4. Formatter checks
+  // 4. Analytics summary, comparison, and SLO checks on live report
+  const summary = summariseBenchmarkReport(report);
+  assert.equal(summary.totalExchanges, 3);
+  assert.ok(summary.reachableExchanges >= 2, 'Summary must report >=2 reachable exchanges');
+  assert.ok(summary.fastestExchange !== null, 'Summary must identify fastest exchange');
+  const summaryText = formatSummary(summary);
+  assert.ok(summaryText.includes('Region Summary'), 'formatSummary must include heading');
+
+  const selfCompare = compareBenchmarkReports(report, report);
+  assert.equal(selfCompare.comparedExchanges, 3);
+  assert.ok(formatComparison(selfCompare).includes('Benchmark Comparison'));
+
+  const slo = evaluateLatencySlo(report, {
+    requiredExchanges: ['hyperliquid'],
+    maxP95Ms: 8000,
+    minSuccessRatePct: 100,
+  });
+  assert.equal(slo.passed, true, 'Hyperliquid live SLO should pass under 8000ms');
+
+  // 5. Formatter checks
   const table = formatTable(report);
   const md = formatMarkdown(report);
   const csv = formatCsv(report);
@@ -66,7 +93,7 @@ async function main(): Promise<void> {
   assert.ok(md.includes('| hyperliquid |'), 'Markdown output must contain hyperliquid row');
   assert.ok(csv.startsWith('exchange,symbol,rounds,'), 'CSV output must include header');
 
-  // 5. All-10 exchange probe check (tolerates regional geo-blocks on CEXs while verifying all 10 run cleanly)
+  // 6. All-10 exchange probe check (tolerates regional geo-blocks on CEXs while verifying all 10 run cleanly)
   const fullReport = await benchmarkExchanges({
     base: 'ETH',
     quote: 'USDT',
@@ -75,16 +102,19 @@ async function main(): Promise<void> {
     timeoutMs: 8000,
   });
   assert.equal(fullReport.results.length, ALL_EXCHANGES.length, 'All 10 active exchanges must be probed');
-  const fullOk = fullReport.results.filter((r) => r.succeeded === 1).length;
-  assert.ok(fullOk >= 4, `Expected at least 4/10 exchanges reachable from this region, got ${fullOk}`);
+  const fullSummary = summariseBenchmarkReport(fullReport);
+  assert.ok(
+    fullSummary.reachableExchanges >= 4,
+    `Expected at least 4/10 exchanges reachable from this region, got ${fullSummary.reachableExchanges}`,
+  );
 
-  // 6. CLI checks (--version, --help, exit code 2 on bad flag)
+  // 7. CLI checks (--version, --help, exit code 2 on bad flag)
   const cliPath = resolve('dist/cli.js');
   const versionOut = execFileSync(process.execPath, [cliPath, '--version'], { encoding: 'utf8' }).trim();
   assert.match(versionOut, /^\d+\.\d+\.\d+$/, '--version must print semver');
 
   const helpOut = execFileSync(process.execPath, [cliPath, '--help'], { encoding: 'utf8' });
-  assert.ok(helpOut.includes('crypto-api-bench'), '--help must print usage');
+  assert.ok(helpOut.includes('--summary') && helpOut.includes('--max-p95-ms'), '--help must document v0.2.0 flags');
 
   let badExitCode = 0;
   try {
@@ -95,7 +125,7 @@ async function main(): Promise<void> {
   assert.equal(badExitCode, 2, 'Invalid CLI flag must exit with code 2');
 
   console.log(
-    `SMOKE PASS: core=3/3 (live ok=${okCount}/3, HL p50=${hl.p50Ms}ms mid=${hl.lastMidPrice}), full=10/10 probed (reachable=${fullOk}/10), formatters=3/3, validation=4/4, cli=3/3 (v${versionOut})`,
+    `SMOKE PASS: core=3/3 (live ok=${okCount}/3, HL p50=${hl.p50Ms}ms mid=${hl.lastMidPrice}), full=10/10 probed (reachable=${fullSummary.reachableExchanges}/10, geoBlocked=${fullSummary.geoBlockedExchanges}), analytics=3/3, formatters=5/5, validation=4/4, cli=3/3 (v${versionOut})`,
   );
 }
 

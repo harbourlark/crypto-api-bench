@@ -1,7 +1,7 @@
 {
   "name": "crypto-api-bench",
-  "version": "0.1.1",
-  "description": "Zero-config TypeScript CLI and library to benchmark public REST API latency (p50, p95, min, max) and regional reachability across Hyperliquid and 9 major crypto exchanges.",
+  "version": "0.2.0",
+  "description": "Zero-config TypeScript CLI and library to benchmark public REST API latency (p50, p95, p99, jitter), regional reachability, and latency SLOs across Hyperliquid and 9 major crypto exchanges.",
   "author": "harbourlark",
   "type": "module",
   "license": "MIT",
@@ -15,14 +15,19 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./analytics": {
+      "types": "./dist/analytics.d.ts",
+      "import": "./dist/analytics.js"
     }
   },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
     "smoke": "npm run build && node dist/smoke.js",
     "start": "tsx src/cli.ts",
-    "prepublishOnly": "npm run typecheck && npm run build"
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
   },
   "keywords": [
     "hyperliquid",
@@ -32,6 +37,7 @@
     "crypto",
     "latency",
     "benchmark",
+    "slo",
     "exchange-api",
     "typescript",
     "typescript-sdk",

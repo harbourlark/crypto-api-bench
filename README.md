@@ -1,15 +1,15 @@
 # crypto-api-bench
 
-Zero-config TypeScript CLI and library to measure public REST API latency (p50, p95, min, max, avg) and regional reachability across Hyperliquid and 9 major crypto exchanges from your machine or VPS.
+Zero-config TypeScript CLI and library to measure public REST API latency (p50, p95, p99, jitter, tail ratio), regional reachability, and latency SLO compliance across Hyperliquid and 9 major crypto exchanges from your machine or VPS.
 
-Useful when comparing cloud regions (AWS, GCP, Hetzner, Vultr), checking geo-restrictions before deploying a service, or spotting degraded exchange endpoints. No API keys are needed because every probe calls a public order book endpoint through the typed [Siebly](https://siebly.io) TypeScript SDKs.
+Useful when comparing cloud regions (AWS, GCP, Hetzner, Vultr), detecting geo-blocks before deploying a service, checking cross-exchange mid-price spread, or running latency budget checks in CI. No API keys are needed because every probe calls a public order book endpoint through the typed [Siebly](https://siebly.io) ([siebly.com](https://siebly.com)) TypeScript SDKs.
 
 ## Install from npm
 
 Run it straight away with `npx`:
 
 ```bash
-npx crypto-api-bench --rounds 3 --warmup
+npx crypto-api-bench --rounds 3 --warmup --summary
 ```
 
 Or install it globally to get the `crypto-api-bench` command:
@@ -30,13 +30,13 @@ npm install crypto-api-bench
 ```bash
 npm install
 npm run build
-node dist/cli.js --rounds 5 --warmup
+node dist/cli.js --rounds 5 --warmup --summary
 ```
 
 Or run directly with `tsx`:
 
 ```bash
-npm start -- --symbol ETH --rounds 3 --exchanges hyperliquid,binance,okx,coinbase,kraken
+npm start -- --symbol ETH --rounds 3 --exchanges hyperliquid,binance,okx,coinbase,kraken --summary
 ```
 
 ## CLI options
@@ -51,15 +51,24 @@ npm start -- --symbol ETH --rounds 3 --exchanges hyperliquid,binance,okx,coinbas
 | `--delay-ms <ms>` | `200` | Delay between consecutive rounds per exchange (0 to 60000) |
 | `--timeout-ms <ms>` | `8000` | Per-request timeout in milliseconds (500 to 60000) |
 | `--format <fmt>` | `table` | `table`, `markdown`, `csv`, or `json` |
+| `--summary` | `false` | Include regional analytics summary (reachability breakdown, median p50, cross-exchange mid spread) |
+| `--max-p95-ms <ms>` | - | Optional SLO budget: exit with code `3` if any probed exchange p95 exceeds `<ms>` |
+| `--min-success-pct <pct>` | - | Optional SLO budget: exit with code `3` if success rate drops below `<pct>` (0 to 100) |
 | `-v`, `--version` | - | Print package version and exit |
 | `-h`, `--help` | - | Show usage help |
 
-Invalid CLI arguments exit with code `2`. Both `--flag value` and `--flag=value` forms are supported.
+Invalid CLI arguments exit with code `2`. SLO violations exit with code `3`. Both `--flag value` and `--flag=value` forms are supported.
 
 ## Library usage
 
 ```ts
-import { benchmarkExchanges, formatMarkdown } from 'crypto-api-bench';
+import {
+  benchmarkExchanges,
+  evaluateLatencySlo,
+  formatMarkdown,
+  formatSummary,
+  summariseBenchmarkReport,
+} from 'crypto-api-bench';
 
 const controller = new AbortController();
 
@@ -74,6 +83,28 @@ const report = await benchmarkExchanges({
 });
 
 console.log(formatMarkdown(report));
+console.log(formatSummary(summariseBenchmarkReport(report)));
+
+const slo = evaluateLatencySlo(report, {
+  requiredExchanges: ['hyperliquid', 'okx'],
+  maxP95Ms: 500,
+  minSuccessRatePct: 100,
+});
+console.log('SLO passed:', slo.passed);
+```
+
+### Pure zero-network analytics subpath
+
+Import `crypto-api-bench/analytics` when analysing saved JSON reports, comparing two cloud regions, or running latency budget checks without instantiating exchange clients:
+
+```ts
+import {
+  classifyReachability,
+  compareBenchmarkReports,
+  computeLatencyDistribution,
+  evaluateLatencySlo,
+  summariseBenchmarkReport,
+} from 'crypto-api-bench/analytics';
 ```
 
 Clients are lazily instantiated and cached per exchange (`getExchangeClient`, `clearClientCache`) so keep-alive connections are reused cleanly across rounds.
@@ -97,11 +128,12 @@ All 10 active Siebly exchange SDKs are supported with zero hardcoded API URLs:
 
 ## Verification
 
-Run the zero-key live mainnet smoke test:
+Run the typecheck, build, deterministic unit tests, and zero-key live mainnet smoke test:
 
 ```bash
 npm run typecheck
 npm run build
+npm test
 npm run smoke
 ```
 
