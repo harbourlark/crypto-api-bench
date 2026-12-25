@@ -52,7 +52,13 @@
     "coinbase",
     "kraken",
     "htx",
-    "siebly"
+    "siebly",
+    "hyperliquid-typescript-sdk",
+    "hyperliquid-javascript-sdk",
+    "binance-typescript-sdk",
+    "bybit-api",
+    "okx-api",
+    "crypto-exchange-api-typescript"
   ],
   "dependencies": {
     "@siebly/hyperliquid-api": "^1.1.0",
@@ -77,7 +83,8 @@
     "!dist/smoke.d.ts",
     "README.md",
     "CHANGELOG.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "llms.txt"
   ],
   "repository": {
     "type": "git",
